@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desvendando a Máquina Abstrata de P-Code</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto+Slab:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6 {
+        font-family: "Roboto Slab", serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 text-gray-800">
+    <div
+      class="max-w-4xl mx-auto p-8 sm:p-12 bg-white shadow-lg rounded-lg my-12"
+    >
+      <header>
+        <h1 class="text-4xl font-bold mb-4 text-blue-800">
+          Desvendando a Máquina Abstrata de P-Code
+        </h1>
+        <p class="text-xl text-gray-600">
+          Como compiladores traduzem código-fonte em um conjunto de instruções
+          intermediárias (P-Code) que uma máquina virtual pode executar.
+        </p>
+      </header>
+
+      <hr class="my-8 border-gray-200" />
+
+      <section class="mb-10">
+        <h2 class="text-3xl font-bold mb-4 text-blue-700">
+          O que é uma Máquina Abstrata de P-Code?
+        </h2>
+        <p class="mb-4 text-lg leading-relaxed">
+          Uma Máquina Abstrata (ou Máquina Virtual) de P-Code é um interpretador
+          simples projetado para executar um código intermediário, conhecido
+          como "P-Code" (Pseudo-Code). Em vez de compilar uma linguagem de alto
+          nível (como TASTE ou Pascal) diretamente para código de máquina nativo
+          (como x86 ou ARM), o compilador a traduz para esse P-Code portátil.
+        </p>
+        <p class="mb-4 text-lg leading-relaxed">
+          Embora o termo "máquina de pilha" seja frequentemente usado (pois
+          muitas máquinas P-Code clássicas usavam uma pilha para operandos), o
+          modelo inferido das gramáticas de referência (como
+          <code>prgExp22Inter1AdrSyTbl.atg</code>) é, na verdade, uma
+          <strong>máquina abstrata baseada em registradores</strong>. Ela usa um
+          conjunto de registradores temporários (ex: <code>R1</code>,
+          <code>R2</code>) para cálculos e uma área de memória de dados separada
+          para armazenar variáveis.
+        </p>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-3xl font-bold mb-4 text-blue-700">
+          Arquitetura da Máquina
+        </h2>
+        <div class="space-y-6">
+          <div>
+            <h3 class="text-xl font-semibold text-gray-900">
+              1. Memória de Dados (Data Store)
+            </h3>
+            <p class="text-lg text-gray-700 ml-4">
+              Um espaço (como um array) onde as variáveis do programa são
+              armazenadas. A instrução <code>ALO</code> (Allocate) reserva
+              espaço aqui. A <code>SymbolTable</code> (Tabela de Símbolos),
+              definida em <code>SymbolTable.java</code>, atua como um mapa,
+              ligando nomes de variáveis (ex: <code>x</code>) a endereços nesta
+              memória (ex: <code>$0</code> ou <code>0</code>).
+            </p>
+          </div>
+          <div>
+            <h3 class="text-xl font-semibold text-gray-900">
+              2. Registradores (Registers)
+            </h3>
+            <p class="text-lg text-gray-700 ml-4">
+              Um pequeno conjunto de locais de armazenamento de alta velocidade
+              (ex: <code>R1</code>, <code>R2</code>, <code>R3</code>, ...)
+              usados para armazenar resultados intermediários de cálculos (ex:
+              <code>3+5</code>). As gramáticas de referência gerenciam qual
+              registrador (<code>&lt;rg&gt;</code>) está em uso.
+            </p>
+          </div>
+          <div>
+            <h3 class="text-xl font-semibold text-gray-900">
+              3. Memória de Programa (Code Store)
+            </h3>
+            <p class="text-lg text-gray-700 ml-4">
+              Onde a sequência de instruções P-Code (geradas pelo compilador) é
+              armazenada. O arquivo <code>PCode.java</code> representa
+              exatamente isso: uma lista de strings de instruções. A máquina
+              também precisa de um
+              <strong>Contador de Programa (PC)</strong> para rastrear qual
+              instrução está sendo executada.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-3xl font-bold mb-4 text-blue-700">
+          Conjunto de Instruções (Baseado nas Referências)
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse">
+            <thead class="bg-gray-100">
+              <tr>
+                <th
+                  class="p-3 font-semibold text-left border-b-2 border-gray-300"
+                >
+                  Instrução
+                </th>
+                <th
+                  class="p-3 font-semibold text-left border-b-2 border-gray-300"
+                >
+                  Mnemônico
+                </th>
+                <th
+                  class="p-3 font-semibold text-left border-b-2 border-gray-300"
+                >
+                  Descrição
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>ALO &lt;addr&gt;, &lt;label&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Allocate</td>
+                <td class="p-3 border-b border-gray-200">
+                  Aloca espaço na Memória de Dados para uma variável no endereço
+                  <code>&lt;addr&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>LDI &lt;reg&gt;, &lt;val&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Load Immediate</td>
+                <td class="p-3 border-b border-gray-200">
+                  Carrega um valor numérico literal (<code>&lt;val&gt;</code>)
+                  diretamente no registrador <code>&lt;reg&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>LDA &lt;reg&gt;, &lt;addr&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Load from Address</td>
+                <td class="p-3 border-b border-gray-200">
+                  Carrega o valor contido no endereço de memória
+                  <code>&lt;addr&gt;</code> para dentro do registrador
+                  <code>&lt;reg&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>STO &lt;addr&gt;, &lt;reg&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Store to Address</td>
+                <td class="p-3 border-b border-gray-200">
+                  Armazena o valor que está no registrador
+                  <code>&lt;reg&gt;</code> dentro do endereço de memória
+                  <code>&lt;addr&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>ADD &lt;reg1&gt;, &lt;reg2&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Add</td>
+                <td class="p-3 border-b border-gray-200">
+                  Soma o valor de <code>&lt;reg1&gt;</code> com
+                  <code>&lt;reg2&gt;</code> e armazena o resultado em
+                  <code>&lt;reg1&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>SUB &lt;reg1&gt;, &lt;reg2&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Subtract</td>
+                <td class="p-3 border-b border-gray-200">
+                  Subtrai <code>&lt;reg2&gt;</code> de
+                  <code>&lt;reg1&gt;</code> e armazena o resultado em
+                  <code>&lt;reg1&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>MUL &lt;reg1&gt;, &lt;reg2&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Multiply</td>
+                <td class="p-3 border-b border-gray-200">
+                  Multiplica <code>&lt;reg1&gt;</code> por
+                  <code>&lt;reg2&gt;</code> e armazena o resultado em
+                  <code>&lt;reg1&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td class="p-3 border-b border-gray-200">
+                  <code>WRT &lt;addr&gt;</code>
+                </td>
+                <td class="p-3 border-b border-gray-200">Write</td>
+                <td class="p-3 border-b border-gray-200">
+                  Imprime o valor armazenado no endereço de memória
+                  <code>&lt;addr&gt;</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-3xl font-bold mb-4 text-blue-700">
+          Exemplo de Operação (Compilação e Execução)
+        </h2>
+        <p class="text-lg mb-6">
+          Vamos analisar um exemplo simples baseado no arquivo
+          <code>inputprgExp22IddrSyt.txt</code>.
+        </p>
+
+        <h3 class="text-2xl font-semibold mb-2 mt-6">Passo 1: Código Fonte</h3>
+        <pre><code class="block bg-gray-900 text-white p-4 rounded-md overflow-x-auto">
+u := 3 + 5;
+            </code></pre>
+
+        <h3 class="text-2xl font-semibold mb-2 mt-6">
+          Passo 2: P-Code Gerado (Compilação)
+        </h3>
+        <p class="text-lg mb-4">
+          O compilador (<code>.atg</code>) lê o código acima e gera o seguinte
+          P-Code. Assumimos que <code>u</code> foi alocada no endereço de
+          memória <code>$0</code>.
+        </p>
+        <pre><code class="block bg-gray-900 text-white p-4 rounded-md overflow-x-auto">
+LDI R1, 3   // Fator '3' é carregado em R1
+LDI R2, 5   // Termo '5' é carregado em R2
+ADD R1, R2  // R1 = R1 + R2. Resultado (8) fica em R1
+STO $0, R1  // Valor de R1 é armazenado no endereço de 'u' ($0)
+            </code></pre>
+
+        <h3 class="text-2xl font-semibold mb-2 mt-6">
+          Passo 3: Simulação da Execução (O que a Máquina faz)
+        </h3>
+        <ol
+          class="list-decimal list-inside space-y-3 text-lg bg-gray-50 p-6 rounded-md border"
+        >
+          <li>
+            <strong>Antes de Iniciar:</strong>
+            <div class="ml-6 font-mono text-gray-700">
+              <div>PC = 0</div>
+              <div>Registradores = {}</div>
+              <div>Memória = {}</div>
+            </div>
+          </li>
+          <li>
+            <strong>exec(LDI R1, 3):</strong>
+            <div class="ml-6 font-mono text-gray-700">
+              <div>PC = 1</div>
+              <div>Registradores = {R1: 3}</div>
+              <div>Memória = {}</div>
+            </div>
+          </li>
+          <li>
+            <strong>exec(LDI R2, 5):</strong>
+            <div class="ml-6 font-mono text-gray-700">
+              <div>PC = 2</div>
+              <div>Registradores = {R1: 3, R2: 5}</div>
+              <div>Memória = {}</div>
+            </div>
+          </li>
+          <li>
+            <strong>exec(ADD R1, R2):</strong>
+            <div class="ml-6 font-mono text-gray-700">
+              <div>PC = 3</div>
+              <div>Registradores = {R1: 8, R2: 5}</div>
+              <div>Memória = {}</div>
+            </div>
+          </li>
+          <li>
+            <strong>exec(STO $0, R1):</strong>
+            <div class="ml-6 font-mono text-gray-700">
+              <div>PC = 4</div>
+              <div>Registradores = {R1: 8, R2: 5}</div>
+              <div>Memória = {$0: 8}</div>
+            </div>
+          </li>
+        </ol>
+
+        <h3 class="text-2xl font-semibold mb-2 mt-6">Resultado</h3>
+        <p class="text-lg">
+          Ao final da execução, a variável <code>u</code> (armazenada na posição
+          de memória <code>$0</code>) contém o valor <code>8</code>.
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-3xl font-bold mb-4 text-blue-700">Referências</h2>
+        <ul class="list-disc list-inside space-y-2 text-lg text-gray-700">
+          <li>
+            <code>prgExp22Inter1AdrSyTbl.atg</code>: Gramática Coco/R que define
+            a geração deste P-Code.
+          </li>
+          <li>
+            <code>PCode.java</code>: Classe Java que define a estrutura de
+            armazenamento do P-Code.
+          </li>
+          <li>
+            <code>SymbolTable.java</code>: Classe Java que define o
+            gerenciamento de endereços de variáveis.
+          </li>
+          <li>
+            <code>inputprgExp22IddrSyt.txt</code>: Código-fonte de exemplo.
+          </li>
+          <li>
+            Conceitos de P-Code de Niklaus Wirth (criador do Pascal), que
+            popularizou a ideia de uma máquina virtual portátil para
+            compiladores.
+          </li>
+          <li>Coco/R - A Compiler Compiler (Hanspeter Mössenböck).</li>
+        </ul>
+      </section>
+
+      <hr class="my-8 border-gray-200" />
+      <footer>
+        <p class="text-center text-gray-500 text-sm">
+          Página web gerada como parte de um estudo sobre compiladores e
+          máquinas abstratas para a matéria de Linguagens Formais e
+          Compiladores.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
